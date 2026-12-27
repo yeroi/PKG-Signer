@@ -1,4 +1,4 @@
-# PKG Signer (PS3 HEN Toolkit V17)
+# PKG Signer (PS3 HEN Toolkit)
 
 An **experimental** tool for signing development PKG files (fSELF) exported from your own Unity projects so they can be installed on a PS3 running HEN.
 
@@ -8,7 +8,7 @@ Not intended for commercial games.
 
 - Windows
 - Python 3 (`py` launcher)
-- `make_npdata` and `scetool` (TrueAncestor), obtained separately. See [tools/LEEME.md](tools/LEEME.md).
+- `make_npdata` and `scetool` (TrueAncestor),
 
 ## Usage
 
