@@ -1,0 +1,12 @@
+# Herramientas de terceros y claves: nunca al repo
+tools/*
+!tools/LEEME.md
+# Datos locales
+input/*
+!input/.gitkeep
+exports/
+temp/
+logs/
+SL1_HEN_PRUEBA/
+*.pkg
+__pycache__/
