@@ -13,7 +13,7 @@ Not intended for commercial games.
 ## Usage
 
 1. Copy the original PKG file into `input/`.
-2. Run `CONVERTIR.bat`.
+2. Run `START.bat`.
 3. Install `exports/<game>/<version>/*_SIGNED.pkg` on your PS3.
 
 ## Command-line options
@@ -38,3 +38,11 @@ Not intended for commercial games.
 ## Compatibility and testing
 
 The method has only been tested on PS3 with Unity 5.4.0b3. The Windows toolkit has not been tested yet.
+
+## Languages
+
+The toolkit detects the Windows user interface language at startup and falls back to English. Supported languages: Spanish, English, French, German, Italian, Portuguese, Russian, Japanese and Simplified Chinese.
+
+Select option 7 in the main menu to change the language for the current session, or launch with `START.bat --lang fr` (language codes: `es`, `en`, `fr`, `de`, `it`, `pt`, `ru`, `ja`, `zh`). Set the `PKG_SIGNER_LANG` environment variable to keep a preferred language across launches. The command-line option overrides the environment variable. The diagnostic scripts also accept `--lang`.
+
+Translations are bundled offline in `i18n.py`. External tool output, Python runtime diagnostics and some technical labels remain unchanged. The external executables and keys must be obtained separately as before.

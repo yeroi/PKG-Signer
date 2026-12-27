@@ -1,5 +1,6 @@
 """Crea un PKG de desarrollo (sin finalizar) conservando el orden y los tipos del original.
 Formato basado en tools/ps3py/pkg.py de PSL1GHT. No modifica el contenido de ningun archivo."""
+from i18n import t, configure, choose
 import hashlib, struct
 from SL1_HEN_prueba import DebugPkg
 
@@ -35,7 +36,7 @@ def build(source, folder, cid, out):
         if name not in known:
             items.append((name, 0x80000004 if f.is_dir() else 0x80000003))
     if 'USRDIR/EBOOT.BIN' not in {n for n, _ in items} or not (folder/'USRDIR'/'EBOOT.BIN').is_file():
-        raise ValueError('Falta USRDIR/EBOOT.BIN')
+        raise ValueError(t('Falta USRDIR/EBOOT.BIN'))
     blobs = []
     for name, flags in items:
         f = folder.joinpath(*name.split('/'))
@@ -72,8 +73,8 @@ def build(source, folder, cid, out):
 def verify(out, items, blobs):
     pkg = DebugPkg(out)
     try:
-        if list(pkg.entries) != [n for n, _ in items]: raise ValueError('La lista del PKG no coincide')
+        if list(pkg.entries) != [n for n, _ in items]: raise ValueError(t('La lista del PKG no coincide'))
         for (name, _), blob in zip(items, blobs):
-            if pkg.get(name) != blob: raise ValueError('Contenido distinto en el PKG: '+name)
+            if pkg.get(name) != blob: raise ValueError(t('Contenido distinto en el PKG: ')+name)
     finally:
         pkg.close()

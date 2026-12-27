@@ -1,8 +1,9 @@
+from i18n import t, configure, choose
 import re, subprocess, threading, sys, os, shutil, collections, builtins, time, atexit
 here=os.path.dirname(os.path.abspath(__file__))
 lines=collections.deque(maxlen=10)
 lock=threading.RLock()
-pct=0; task='Preparando'; active=False; last=0
+pct=0; task=t('Preparando'); active=False; last=0
 
 def terminal():
     if not sys.stdout.isatty(): return False
@@ -53,7 +54,7 @@ def _draw(force):
     last=now; width=max(20,shutil.get_terminal_size((80,25)).columns-1)
     bar=color('#'*(pct//5),'verde')+color('-'*(20-pct//5),'gris')
     rows=[color('PS3 HEN TOOLKIT V17','magenta'),'',f'[{bar}] '+color(f'{pct:3d}%','amarillo'),
-          color(short(task)[:width],'cian'),'',color('SALIDA EN DIRECTO','negrita'),*[paint(x,width) for x in lines]]
+          color(short(task)[:width],'cian'),'',color(t('SALIDA EN DIRECTO'),'negrita'),*[paint(x,width) for x in lines]]
     sys.stdout.write('\x1b[H\x1b[2J'+'\n'.join(rows)+'\n'); sys.stdout.flush()
 
 def output(*args,sep=' ',end='\n',flush=True,**kwargs):
@@ -76,7 +77,7 @@ def finish(failed=False):
     if active and ansi:   # borra el menu anterior: solo queda el resultado
         sys.stdout.write('\x1b[H\x1b[2J\x1b[3J'); sys.stdout.flush()
     if active and failed and ansi:
-        builtins.print(color(f'Se detuvo al {pct}%: {short(task)}','amarillo'))
+        builtins.print(color(t('Se detuvo al {pct}%: {task}',pct=pct,task=short(task)),'amarillo'))
         for x in lines: builtins.print(paint(x,200))
     active=False; lines.clear()
 
@@ -98,6 +99,6 @@ def run(args,cwd,log,timeout=600):
                 msg=raw.decode(errors='replace'); captured.append(msg); output(msg,end=''); log.write(msg); log.flush()
             rc=p.wait()
         finally: timer.cancel()
-        if expired: raise RuntimeError('Tiempo agotado: '+args[0])
-        if rc: raise RuntimeError(f'Error {rc}: {args[0]}')
+        if expired: raise RuntimeError(t('Tiempo agotado: ')+args[0])
+        if rc: raise RuntimeError(t('ERROR')+f' {rc}: {args[0]}')
         return ''.join(captured)

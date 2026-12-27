@@ -1,6 +1,7 @@
 """Prueba de exportacion para el PKG de desarrollo SLTB00002.
 No modifica el PKG, el proyecto, la consola ni los SDAT.
 """
+from i18n import t, configure, choose
 import argparse
 import hashlib
 import pathlib
@@ -25,25 +26,25 @@ class DebugPkg:
         self.f = path.open("rb")
         h = self.f.read(128)
         if len(h) != 128 or h[:4] != b"\x7fPKG" or h[4:6] != b"\0\0":
-            raise ValueError("Se necesita el PKG original de desarrollo, no retail.")
+            raise ValueError(t('Se necesita el PKG original de desarrollo, no retail.'))
         if not h[48:96].rstrip(b"\0"):
-            raise ValueError("Content ID vacio.")
+            raise ValueError(t('Content ID vacio.'))
         self.n = struct.unpack_from(">I", h, 20)[0]
         self.base, self.length = struct.unpack_from(">QQ", h, 32)
         if not 0 < self.n <= 10000 or self.base+self.length > path.stat().st_size:
-            raise ValueError("Cabecera PKG no valida.")
+            raise ValueError(t('Cabecera PKG no valida.'))
         self.key = h[96:104]*2+h[104:112]*2+bytes(24)
         self.entries = {}
         table = self.read(0, self.n*32)
         for i in range(self.n):
             no, ns, off, size, kind, _ = struct.unpack_from(">IIQQII", table, i*32)
             if not 0 < ns < 4096 or off+size > self.length:
-                raise ValueError("Entrada PKG no valida.")
+                raise ValueError(t('Entrada PKG no valida.'))
             name = self.read(no, ns).rstrip(b"\0").decode("utf-8")
             self.entries[name] = (off, size)
     def read(self, off, n):
         if off < 0 or n < 0 or off+n > self.length:
-            raise ValueError("Lectura fuera del PKG.")
+            raise ValueError(t('Lectura fuera del PKG.'))
         a, b = off//16, (off+n+15)//16
         self.f.seek(self.base+a*16)
         enc = self.f.read((b-a)*16)
@@ -56,31 +57,31 @@ class DebugPkg:
 
 def elf_segments(raw):
     if len(raw)<64 or raw[:6]!=b"\x7fELF\x02\x02":
-        raise ValueError("No es ELF64 big endian.")
+        raise ValueError(t('No es ELF64 big endian.'))
     if struct.unpack_from(">HH", raw, 16)!=(0xffa4, 21):
-        raise ValueError("No es PRX PowerPC64.")
+        raise ValueError(t('No es PRX PowerPC64.'))
     phoff=struct.unpack_from(">Q",raw,32)[0]
     entsize,count=struct.unpack_from(">HH",raw,54)
     if entsize!=56 or not 1<=count<=128 or phoff+count*entsize>len(raw):
-        raise ValueError("Tabla de segmentos invalida.")
+        raise ValueError(t('Tabla de segmentos invalida.'))
     result=[]
     for i in range(count):
         fields=struct.unpack_from(">IIQQQQQQ",raw,phoff+i*entsize)
         kind,flags,off,va,pa,size,mem,align=fields
         if off+size>len(raw):
-            raise ValueError("Segmento ELF truncado.")
+            raise ValueError(t('Segmento ELF truncado.'))
         if kind==1:
             result.append((flags,va,mem,hashlib.sha256(raw[off:off+size]).hexdigest()))
     if not result:
-        raise ValueError("Sin segmentos cargables.")
+        raise ValueError(t('Sin segmentos cargables.'))
     return result
 
 def original_elf(raw):
     if raw[:4]!=b"SCE\0" or raw[8:10]!=b"\x80\0":
-        raise ValueError("SPRX no es fSELF de desarrollo.")
+        raise ValueError(t('SPRX no es fSELF de desarrollo.'))
     start, size=struct.unpack_from(">QQ",raw,16)
     if start+size>len(raw):
-        raise ValueError("fSELF truncado.")
+        raise ValueError(t('fSELF truncado.'))
     elf=raw[start:start+size]
     elf_segments(elf)
     return elf
@@ -97,35 +98,35 @@ def sign(exe, cwd, raw, target, scratch, log):
         run([exe,*args],cwd,log,timeout=120)
     signed=candidate.read_bytes()
     if signed[:4]!=b"SCE\0" or signed[8:10]==b"\x80\0":
-        raise ValueError("Salida no es un SELF firmado.")
+        raise ValueError(t('Salida no es un SELF firmado.'))
     ai=struct.unpack_from(">Q",signed,40)[0]
     if struct.unpack_from(">I",signed,ai+12)[0]!=4:
-        raise ValueError("Salida no es APP.")
+        raise ValueError(t('Salida no es APP.'))
     if elf_segments(check.read_bytes())!=elf_segments(raw):
-        raise ValueError("Los segmentos cargables no coinciden. No se entrega este SPRX.")
+        raise ValueError(t('Los segmentos cargables no coinciden. No se entrega este SPRX.'))
     target.write_bytes(signed)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pkg",type=pathlib.Path,nargs="?")
-    parser.add_argument("--scetool",type=pathlib.Path,help="Ruta a scetool.exe de tu propio TrueAncestor")
-    parser.add_argument("--cwd",type=pathlib.Path,help="Carpeta que contiene data/ de scetool")
+    parser.add_argument("--scetool",type=pathlib.Path,help=t('Ruta a scetool.exe de tu propio TrueAncestor'))
+    parser.add_argument("--cwd",type=pathlib.Path,help=t('Carpeta que contiene data/ de scetool'))
     parser.add_argument("--output",type=pathlib.Path,default=pathlib.Path("SL1_HEN_PRUEBA"))
-    parser.add_argument("--all-managed",action="store_true",help="Solo tras validar la pareja inicial")
-    args=parser.parse_args()
-    pkg=(args.pkg or pathlib.Path(input("Ruta al PKG original: ").strip().strip('"'))).resolve()
+    parser.add_argument("--all-managed",action="store_true",help=t('Solo tras validar la pareja inicial'))
+    args=parser.parse_args(configure(sys.argv[1:]))
+    pkg=(args.pkg or pathlib.Path(input(t('Ruta al PKG original: ')).strip().strip('"'))).resolve()
     exe=args.scetool.resolve() if args.scetool else None
     if exe:
         cwd=(args.cwd or (exe.parent.parent if (exe.parent.parent/"data").is_dir() else exe.parent)).resolve()
         if not exe.is_file() or not (cwd/"data").is_dir():
-            raise ValueError("No se encuentra scetool o su carpeta data. Usa --cwd.")
+            raise ValueError(t('No se encuentra scetool o su carpeta data. Usa --cwd.'))
     out=args.output.resolve()
     out.mkdir(parents=True,exist_ok=False)
     archive=DebugPkg(pkg)
     try:
         names=sorted(n for n in archive.entries if n.startswith("USRDIR/Media/Managed/") and n.endswith(".sprx") and (args.all_managed or pathlib.PurePosixPath(n).name in PAIR))
         if not names or not set(PAIR).issubset({pathlib.PurePosixPath(n).name for n in names}):
-            raise ValueError("No se encuentra la pareja mscorlib original.")
+            raise ValueError(t('No se encuentra la pareja mscorlib original.'))
         with (out/"informe.txt").open("w",encoding="utf-8") as log, tempfile.TemporaryDirectory() as work:
             scratch=pathlib.Path(work)
             for name in names:
@@ -137,13 +138,13 @@ def main():
                     target=out/"para_probar"/pathlib.Path(name)
                     target.parent.mkdir(parents=True,exist_ok=True)
                     sign(exe,cwd,raw,target,scratch,log)
-                    log.write(f"APP verificado: {target.name} ({target.stat().st_size} bytes)\n")
+                    log.write(t("APP verificado: ")+f"{target.name} ({target.stat().st_size} bytes)\n")
                 else:
-                    log.write("Solo diagnostico: no se ha firmado ni generado un SPRX.\n")
+                    log.write(t("Solo diagnostico: no se ha firmado ni generado un SPRX.")+"\n")
                 print("OK:",leaf)
-        print("Resultado:",out)
-        if not exe: print("Solo diagnostico. Usa --scetool para generar la prueba APP.")
-        else: print("Archivos de prueba generados; NO instalados. No se ha comprobado el arranque en PS3.")
+        print(t('Resultado:'),out)
+        if not exe: print(t('Solo diagnostico. Usa --scetool para generar la prueba APP.'))
+        else: print(t('Archivos de prueba generados; NO instalados. No se ha comprobado el arranque en PS3.'))
     finally:
         archive.close()
 
@@ -151,5 +152,5 @@ if __name__=="__main__":
     try:
         main()
     except Exception as e:
-        print("ERROR:",e,file=sys.stderr)
+        print(t('ERROR:'),e,file=sys.stderr)
         sys.exit(1)
