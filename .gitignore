@@ -1,6 +1,6 @@
-tools/*
-!tools/LEEME.md
-!tools/.gitkeep
+tools/TrueAncestor/data/keys
+*.pem
+*.key
 
 input/*
 !input/.gitkeep
