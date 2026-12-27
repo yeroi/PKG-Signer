@@ -1,11 +1,16 @@
-# Herramientas de terceros y claves: nunca al repo
 tools/*
 !tools/LEEME.md
-# Datos locales
+!tools/.gitkeep
+
 input/*
 !input/.gitkeep
-exports/
-temp/
+
+exports/*
+!exports/.gitkeep
+
+temp/*
+!temp/.gitkeep
+
 logs/
 SL1_HEN_PRUEBA/
 *.pkg
